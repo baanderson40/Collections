@@ -22,7 +22,7 @@ public class GlamourTab : IDrawable
         ContentFiltersWidget = new ContentFiltersWidget(EventService, 2);
         EquipSlotsWidget = new EquipSlotsWidget(EventService);
         filteredCollection = GetInitialCollection();
-        CollectionWidget = new CollectionWidget(EventService, true, filteredCollection.FirstOrDefault()?.GetSortOptions(), filteredCollection.FirstOrDefault()?.GetFilterOptions());
+        CollectionWidget = new CollectionWidget(EventService, true, filteredCollection.FirstOrDefault()?.GetSortOptions(), filteredCollection.FirstOrDefault()?.GetFilterOptions()) { ShowMarketBoardOption = true };
 
         ApplyFilters();
 
@@ -209,13 +209,7 @@ public class GlamourTab : IDrawable
     {
         Dev.Log();
 
-        Task.Run(() =>
-        {
-            foreach (var collectible in Services.DataProvider.GetCollection<GlamourCollectible>())
-            {
-                collectible.UpdateObtainedState();
-            }
-        });
+        ObtainedStateScanner.Run(this, Services.DataProvider.GetCollection<GlamourCollectible>());
     }
 
     List<ICollectible> GetInitialCollection() => Services.DataProvider.GetCollection<GlamourCollectible>();
@@ -231,7 +225,7 @@ public class GlamourTab : IDrawable
             .Where(c => ((GlamourCollectible)c).ExcelRow.GetEquipSlot() == (EquipSlotsWidget.activeEquipSlot == EquipSlot.FingerL ? EquipSlot.FingerR : EquipSlotsWidget.activeEquipSlot))
         // (2) Content type filters
         .Where(c => c.CollectibleKey is not null)
-        .Where(c => !contentFilters.Any() || contentFilters.Intersect(c.CollectibleKey.SourceCategories).Any())
+        .Where(c => ContentFiltersWidget.PassesContentFilters(c, CollectionWidget.IncludeMarketBoard))
         // (3) job filters
         .Where(c =>
             {

@@ -20,7 +20,7 @@ public class OutfitsTab : IDrawable
         EquipSlotsWidget.currentGlamourSet = new GlamourSet("outfits preview");
         filteredCollection = GetInitialCollection();
         collectionSize = filteredCollection.Count();
-        CollectionWidget = new CollectionWidget(EventService, true, filteredCollection.FirstOrDefault()?.GetSortOptions(), filteredCollection.FirstOrDefault()?.GetFilterOptions());
+        CollectionWidget = new CollectionWidget(EventService, true, filteredCollection.FirstOrDefault()?.GetSortOptions(), filteredCollection.FirstOrDefault()?.GetFilterOptions()) { ShowMarketBoardOption = true };
 
         ApplyFilters();
 
@@ -128,13 +128,8 @@ public class OutfitsTab : IDrawable
     {
         Dev.Log();
 
-        Task.Run(() =>
+        ObtainedStateScanner.Run(this, Services.DataProvider.GetCollection<OutfitsCollectible>(), () =>
         {
-            foreach (var collectible in Services.DataProvider.GetCollection<OutfitsCollectible>())
-            {
-                collectible.UpdateObtainedState();
-            }
-
             obtainedCount = filteredCollection.Count(e => e.GetIsObtained());
         });
     }
@@ -151,7 +146,7 @@ public class OutfitsTab : IDrawable
         filteredCollection = CollectionWidget.PageSortOption.SortCollection(GetInitialCollection())
         // (2) Content type filters
         .Where(c => c.CollectibleKey is not null)
-        .Where(c => !contentFilters.Any() || contentFilters.Intersect(c.CollectibleKey.SourceCategories).Any())
+        .Where(c => ContentFiltersWidget.PassesContentFilters(c, CollectionWidget.IncludeMarketBoard))
         // (3) job filters
         .Where(c =>
             {

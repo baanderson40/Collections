@@ -32,6 +32,10 @@ public class CollectionWidget
 
     private int obtainedState = 0;
 
+    // Shown in "More Filters" for tabs with a Gil content filter
+    public bool ShowMarketBoardOption { get; set; } = false;
+    public bool IncludeMarketBoard { get; set; } = false;
+
     // Draws the collection. Utilizes ImGuiListClipper to optimize on large collections. If enableCollectionHeaders is set to true,
     // this will instead fall back to rendering based on 
     public unsafe void Draw(List<ICollectible> collectionList, bool enableFilters = true, bool enableCollectionHeaders = false)
@@ -257,6 +261,19 @@ public class CollectionWidget
             foreach(var filter in cachedFilters)
             {
                 filter.Draw(service: EventService);
+            }
+            if (ShowMarketBoardOption)
+            {
+                var includeMarketBoard = IncludeMarketBoard;
+                if (ImGui.Checkbox("Market Board", ref includeMarketBoard))
+                {
+                    IncludeMarketBoard = includeMarketBoard;
+                    EventService.Publish<FilterChangeEvent, FilterChangeEventArgs>(new FilterChangeEventArgs());
+                }
+                if (ImGui.IsItemHovered())
+                {
+                    ImGui.SetTooltip("No content filter selected: show only tradeable items.\nGil selected: also add tradeable items.\nDoes not check for active listings.");
+                }
             }
             ImGui.EndPopup(); 
         }

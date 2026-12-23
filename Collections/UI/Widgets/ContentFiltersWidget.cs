@@ -5,6 +5,26 @@ public class ContentFiltersWidget
 
     public Dictionary<SourceCategory, bool> Filters = new();
 
+    // Content filter + Market Board option:
+    // - no source selected: everything, or only tradeable items when Market Board is on
+    // - sources selected: items from those sources, plus tradeable items if Market Board is on and Gil is selected
+    public bool PassesContentFilters(ICollectible collectible, bool includeMarketBoard)
+    {
+        var key = collectible.CollectibleKey;
+        if (key is null) return false;
+
+        var selected = Filters.Where(d => d.Value).Select(d => d.Key).ToList();
+        var tradeable = key.GetIsTradeable() == Tradeability.Tradeable;
+
+        if (selected.Count == 0)
+            return !includeMarketBoard || tradeable;
+
+        if (selected.Intersect(key.SourceCategories).Any())
+            return true;
+
+        return includeMarketBoard && tradeable && selected.Contains(SourceCategory.Gil);
+    }
+
     private Vector2 iconSize = new(25, 25);
 
     private Dictionary<SourceCategory, ISharedImmediateTexture> icons = new();

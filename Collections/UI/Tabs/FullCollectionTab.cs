@@ -19,13 +19,13 @@ public class FullCollectionTab : IDrawable
         try
         {
             var mini = Services.DataProvider.GetCollection<MinionCollectible>();
-            CollectionWidget = new CollectionWidget(EventService, false, mini.FirstOrDefault()?.GetSortOptions(), mini.FirstOrDefault()?.GetFilterOptions());
+            CollectionWidget = new CollectionWidget(EventService, false, mini.FirstOrDefault()?.GetSortOptions(), mini.FirstOrDefault()?.GetFilterOptions()) { ShowMarketBoardOption = true };
         }
         // only happens if collection has no items
         catch (ArgumentNullException)
         {
             Dev.Log($"Tried to find sort options for base collection that has no items, falling back to no sort options...");
-            CollectionWidget = new CollectionWidget(EventService, false);
+            CollectionWidget = new CollectionWidget(EventService, false) { ShowMarketBoardOption = true };
         }
         ContentFiltersWidget = new ContentFiltersWidget(EventService, 1, filteredCollection);
         EventService.Subscribe<FilterChangeEvent, FilterChangeEventArgs>(OnPublish);
@@ -93,10 +93,7 @@ public class FullCollectionTab : IDrawable
         var contentFilters = ContentFiltersWidget.Filters.Where(d => d.Value).Select(d => d.Key);
         filteredCollection = CollectionWidget.PageSortOption.SortCollection(LoadInitialCollection())
             .Where(c => c.CollectibleKey is not null)
-            .Where(c => !contentFilters.Any() || (
-                contentFilters.Intersect(c.CollectibleKey.SourceCategories).Any() &&
-                // Don't include collectibles that don't have a source populated
-                c.CollectibleKey.SourceCategories.Count != 0))
+            .Where(c => ContentFiltersWidget.PassesContentFilters(c, CollectionWidget.IncludeMarketBoard))
             .Where(c => (patchSelected == null) || (c.PatchAdded == (decimal)patchSelected))
             .Where(c => !CollectionWidget.IsFiltered(c))
             .ToList();
@@ -111,21 +108,24 @@ public class FullCollectionTab : IDrawable
     {
         Dev.Log();
 
+        var all = LoadInitialCollection();
+        ObtainedStateScanner.Run(this, all);
+
+        // Patch list only reads managed data; build it off-thread, then swap in the finished dictionary.
         Task.Run(() =>
         {
-            // while updating obtained state, also create map of patches
-            foreach (var collectible in filteredCollection)
+            var built = new Dictionary<decimal, string>();
+            foreach (var collectible in all)
             {
-                collectible.UpdateObtainedState();
-                patches[collectible.PatchAdded] = collectible.GetDisplayPatch();
+                built[collectible.PatchAdded] = collectible.GetDisplayPatch();
             }
-            // sort patches by most recent
-            patches = patches.AsParallel().OrderByDescending((p) => p.Key).ToDictionary();
+            patches = built.OrderByDescending(p => p.Key).ToDictionary();
         });
     }
 
     public void OnClose()
     {
+        ObtainedStateScanner.Cancel(this);
     }
 
     public void Dispose()

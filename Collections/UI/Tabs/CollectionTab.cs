@@ -18,7 +18,7 @@ public class CollectionTab : IDrawable
         collectionSize = collection.Count();
 
         ContentFiltersWidget = new ContentFiltersWidget(EventService, 1, collection);
-        CollectionWidget = new CollectionWidget(EventService, false, collection.FirstOrDefault()?.GetSortOptions(), collection.FirstOrDefault()?.GetFilterOptions());
+        CollectionWidget = new CollectionWidget(EventService, false, collection.FirstOrDefault()?.GetSortOptions(), collection.FirstOrDefault()?.GetFilterOptions()) { ShowMarketBoardOption = true };
         ApplyFilters();
         EventService.Subscribe<FilterChangeEvent, FilterChangeEventArgs>(OnPublish);
     }
@@ -61,10 +61,7 @@ public class CollectionTab : IDrawable
         var contentFilters = ContentFiltersWidget.Filters.Where(d => d.Value).Select(d => d.Key);
         filteredCollection = CollectionWidget.PageSortOption.SortCollection(collection)
             .Where(c => c.CollectibleKey is not null)
-            .Where(c => !contentFilters.Any() || (
-                contentFilters.Intersect(c.CollectibleKey.SourceCategories).Any() &&
-                // Don't include collectibles that don't have a source populated
-                c.CollectibleKey.SourceCategories.Count != 0))
+            .Where(c => ContentFiltersWidget.PassesContentFilters(c, CollectionWidget.IncludeMarketBoard))
             .Where(c => !CollectionWidget.IsFiltered(c))
             .ToList();
     }
@@ -73,18 +70,15 @@ public class CollectionTab : IDrawable
     {
         Dev.Log();
 
-        Task.Run(() =>
+        ObtainedStateScanner.Run(this, collection, () =>
         {
-            foreach (var collectible in collection)
-            {
-                collectible.UpdateObtainedState();
-            }
             obtainedCount = collection.Count(e => e.GetIsObtained());
         });
     }
 
     public void OnClose()
     {
+        ObtainedStateScanner.Cancel(this);
     }
 
     public void Dispose()
