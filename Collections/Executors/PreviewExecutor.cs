@@ -50,9 +50,9 @@ public unsafe class PreviewExecutor
         }
         else
         {
-            if (EquipSlotConverter.EquipSlotToWeaponSlot(equipSlot) != DrawDataContainer.WeaponSlot.Unk)
+            if (EquipSlotConverter.EquipSlotToWeaponSlot(equipSlot) is { } weaponSlotValue)
             {
-                var weapon = Character->DrawData.Weapon(EquipSlotConverter.EquipSlotToWeaponSlot(equipSlot)).ModelId;
+                var weapon = Character->DrawData.Weapon(weaponSlotValue).ModelId;
                 PreviewWeapon(equipSlot, GetWeaponModelId(weapon, (byte)stain0Id, (byte)stain1Id));
             }
             else
@@ -160,7 +160,8 @@ public unsafe class PreviewExecutor
 
     private void PreviewWeapon(EquipSlot equipSlot, WeaponModelId weaponModelId)
     {
-        var weaponSlot = EquipSlotConverter.EquipSlotToWeaponSlot(equipSlot);
+        if (EquipSlotConverter.EquipSlotToWeaponSlot(equipSlot) is not { } weaponSlot)
+            return;
         Character->DrawData.LoadWeapon(weaponSlot, weaponModelId, 0, 0, 0, 0, false);
     }
 

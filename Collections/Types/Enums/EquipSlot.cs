@@ -22,13 +22,13 @@ public enum EquipSlot : uint
 
 class EquipSlotConverter
 {
-    public static WeaponSlot EquipSlotToWeaponSlot(EquipSlot equipSlot)
+    public static WeaponSlot? EquipSlotToWeaponSlot(EquipSlot equipSlot)
     {
         switch (equipSlot)
         {
             case EquipSlot.MainHand: return WeaponSlot.MainHand;
             case EquipSlot.OffHand: return WeaponSlot.OffHand;
-            default: return WeaponSlot.Unk;
+            default: return null;
         }
     }
 
