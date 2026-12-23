@@ -14,6 +14,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        ObtainedStateScanner.CancelAll();
         Services.Dispose();
     }
 }

@@ -126,11 +126,20 @@ public unsafe class ItemFinder
             InventoryType.RetainerPage6,
             InventoryType.RetainerPage7,
         };
+        // Native inventory memory is only safe to read from the framework thread.
+        if (!Services.Framework.IsInFrameworkUpdateThread) return false;
+
+        var manager = InventoryManager.Instance();
+        if (manager == null) return false;
+
         foreach (var inventoryType in inventoryTypes)
         {
-            if (InventoryManager.Instance()->GetItemCountInContainer(itemId, inventoryType, true) > 0)
+            var container = manager->GetInventoryContainer(inventoryType);
+            if (container == null || !container->IsLoaded) continue;
+
+            if (manager->GetItemCountInContainer(itemId, inventoryType, true) > 0)
                 return true;
-            else if (InventoryManager.Instance()->GetItemCountInContainer(itemId, inventoryType, false) > 0)
+            else if (manager->GetItemCountInContainer(itemId, inventoryType, false) > 0)
                 return true;
         }
         return false;
