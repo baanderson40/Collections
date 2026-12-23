@@ -155,20 +155,43 @@ public class ItemKey : CollectibleKey<(Item, int)>, ICreateable<ItemKey, (Item, 
 
         if (!marketBoardPriceScheduled)
         {
+            // World may be unavailable (logged out / not loaded yet); retry on a later draw
+            var worldRef = Services.PlayerState.CurrentWorld;
+            if (!Services.PlayerState.IsLoaded || !worldRef.IsValid)
+            {
+                return null;
+            }
+
             marketBoardPriceScheduled = true;
-            var world = Services.PlayerState.CurrentWorld.Value;
-            homeWorld = world;
+            marketBoardPriceUnavailable = false;
+            homeWorld = worldRef.Value;
+            var itemId = Input.Item1.RowId;
             Task.Run(async () =>
             {
-                await Services.UniversalisClient.populateMarketBoardData(Input.Item1.RowId, homeWorld);
-                var price = Services.UniversalisClient.itemToMarketplaceData[Input.Item1.RowId].minPriceWorld;
-                if (price != null)
+                try
                 {
-                    marketBoardPrice = (int)price;
+                    await Services.UniversalisClient.populateMarketBoardData(itemId, homeWorld);
+                    if (Services.UniversalisClient.itemToMarketplaceData.TryGetValue(itemId, out var data)
+                        && data.minPriceWorld is { } price)
+                    {
+                        marketBoardPrice = (int)price;
+                    }
+                    else
+                    {
+                        marketBoardPriceUnavailable = true;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Dev.Log($"Market board lookup failed for {itemId}: {e.Message}");
+                    marketBoardPriceUnavailable = true;
                 }
             });
         }
         return null;
     }
+
+    private volatile bool marketBoardPriceUnavailable = false;
+    public override bool IsMarketBoardPriceUnavailable() => marketBoardPriceUnavailable;
 }
 

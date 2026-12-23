@@ -294,7 +294,9 @@ public class TooltipWidget
         if (tradeability == Tradeability.Tradeable)
         {
             var price = collectibleKey.GetMarketBoardPriceLazy();
-            var priceText = price is not null ? ((int)price).ToString("N0") : "Fetching Price...";
+            var priceText = price is not null
+                ? ((int)price).ToString("N0")
+                : collectibleKey.IsMarketBoardPriceUnavailable() ? "Price unavailable" : "Fetching Price...";
             UiHelper.DisabledIconButton(FontAwesomeIcon.SackDollar, $"{priceText}");
             if (ImGui.IsItemHovered())
             {

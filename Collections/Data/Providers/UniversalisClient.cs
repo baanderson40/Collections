@@ -6,7 +6,7 @@ namespace Collections;
 
 public class UniversalisClient
 {
-    public Dictionary<uint, MarketplaceItemData> itemToMarketplaceData = new();
+    public System.Collections.Concurrent.ConcurrentDictionary<uint, MarketplaceItemData> itemToMarketplaceData = new();
     private const string Fields = "listings.pricePerUnit,averagePriceNQ,averagePriceHQ";
 
     private readonly HttpClient httpClient =
@@ -25,12 +25,32 @@ public class UniversalisClient
         {
             return;
         }
-        itemToMarketplaceData[itemId] = await GetMarketBoardData(itemId, homeWorld).ConfigureAwait(false);
+        // Only cache successful lookups so failures can be retried later
+        var data = await GetMarketBoardData(itemId, homeWorld).ConfigureAwait(false);
+        if (data != null)
+        {
+            itemToMarketplaceData[itemId] = data;
+        }
     }
     public async Task<MarketplaceItemData?> GetMarketBoardData(uint itemId, World? homeWorld)
     {
-        var worldData = await GetMarketBoardDataInternal(itemId, homeWorld.Value.Name.ToString());
-        var DCData = await GetMarketBoardDataInternal(itemId, homeWorld.Value.DataCenter.Value.Name.ToString());
+        if (homeWorld is not { } world)
+        {
+            return null;
+        }
+
+        var worldData = await GetMarketBoardDataInternal(itemId, world.Name.ToString());
+        if (worldData == null)
+        {
+            return null;
+        }
+
+        // Data center lookup is optional; keep the world price if it fails
+        UniversalisItemData? DCData = null;
+        if (world.DataCenter.IsValid)
+        {
+            DCData = await GetMarketBoardDataInternal(itemId, world.DataCenter.Value.Name.ToString());
+        }
         return ParseMarketplaceItemData(worldData, DCData);
     }
 
@@ -62,14 +82,14 @@ public class UniversalisClient
         }
     }
 
-    private MarketplaceItemData ParseMarketplaceItemData(UniversalisItemData worldData, UniversalisItemData DCData)
+    private MarketplaceItemData ParseMarketplaceItemData(UniversalisItemData worldData, UniversalisItemData? DCData)
     {
         return new MarketplaceItemData()
         {
-            minPriceWorld = worldData.listings.FirstOrDefault()?.pricePerUnit,
-            minPriceDC = DCData.listings.FirstOrDefault()?.pricePerUnit,
+            minPriceWorld = worldData.listings?.FirstOrDefault()?.pricePerUnit,
+            minPriceDC = DCData?.listings?.FirstOrDefault()?.pricePerUnit,
             avgPriceWorld = Math.Min(worldData.averagePriceNQ, worldData.averagePriceHQ),
-            avgPriceDC = Math.Min(DCData.averagePriceNQ, DCData.averagePriceHQ),
+            avgPriceDC = DCData == null ? 0 : Math.Min(DCData.averagePriceNQ, DCData.averagePriceHQ),
         };
     }
 

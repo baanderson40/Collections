@@ -8,4 +8,5 @@ public interface ICollectibleKey
     public HashSet<SourceCategory> SourceCategories { get; init; }
     public Tradeability GetIsTradeable();
     public int? GetMarketBoardPriceLazy();
+    public bool IsMarketBoardPriceUnavailable();
 }

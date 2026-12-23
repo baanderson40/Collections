@@ -26,6 +26,8 @@ public abstract class CollectibleKey<T> : ICollectibleKey
         SourceCategories.UnionWith(CollectibleSources.SelectMany(e => e.GetSourceCategories()));
     }
 
+    public virtual bool IsMarketBoardPriceUnavailable() => false;
+
     public virtual int? GetMarketBoardPriceLazy()
     {
         throw new NotImplementedException();
