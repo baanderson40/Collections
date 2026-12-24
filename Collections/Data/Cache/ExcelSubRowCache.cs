@@ -11,6 +11,11 @@ public class ExcelSubRowCache<T> : IEnumerable<SubrowCollection<T>> where T : st
     private readonly ConcurrentDictionary<uint, SubrowCollection<T>> rowCache = new();
     private readonly ConcurrentDictionary<Tuple<uint, uint>, T> subRowCache = new();
 
+    static ExcelSubRowCache()
+    {
+        StaticCleanup.Register(() => InternalInstance.Clear());
+    }
+
     private ExcelSubRowCache(Dalamud.Game.ClientLanguage language)
     {
         excelSheet = Services.DataManager.GetSubrowExcelSheet<T>(language);

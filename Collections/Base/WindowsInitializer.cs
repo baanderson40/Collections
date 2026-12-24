@@ -33,6 +33,11 @@ public class WindowsInitializer
 
     public void Dispose()
     {
+        // Detach everything Dalamud holds a delegate to
+        Services.PluginInterface.UiBuilder.Draw -= DrawUI;
+        Services.PluginInterface.UiBuilder.OpenMainUi -= DrawConfigUI;
+        Services.PluginInterface.UiBuilder.OpenConfigUi -= DrawConfigUI;
+
         WindowSystem.RemoveAllWindows();
         MainWindow.Dispose();
     }

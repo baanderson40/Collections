@@ -4,6 +4,11 @@ namespace Collections;
 
 public class EventDataGenerator : BaseDataGenerator<string>
 {
+    public static void ClearStatics()
+    {
+        QuestIdStartToCabinetSubCategory.Clear();
+        QuestIdStartToFittingRoomCategory.Clear();
+    }
 
     // For obtaining localized event names
     private static Dictionary<string, uint> QuestIdStartToCabinetSubCategory = new()

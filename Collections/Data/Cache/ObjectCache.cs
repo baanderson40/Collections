@@ -12,7 +12,19 @@ public abstract class ObjectCache<TObjectCache, TObj, TInput, TKey>
     where TObjectCache : new()
 {
     private static TObjectCache? InternalInstance;
-    public static TObjectCache Instance => InternalInstance ??= new TObjectCache();
+    public static TObjectCache Instance
+    {
+        get
+        {
+            if (InternalInstance == null)
+            {
+                InternalInstance = new TObjectCache();
+                // Release this closed type's singleton (and its cache) on plugin dispose
+                StaticCleanup.Register(() => InternalInstance = default);
+            }
+            return InternalInstance;
+        }
+    }
     private readonly ConcurrentDictionary<TKey, TObj> cache = new();
 
     protected abstract TKey GetKey(TInput input);

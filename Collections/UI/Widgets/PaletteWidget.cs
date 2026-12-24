@@ -10,8 +10,17 @@ public class PaletteWidget
     private Vector2 stainButtonRectOffset = new(-3, -3);
     private int stainMaxButtonsPerRow = 9;
 
-    private static readonly Dictionary<int, List<Stain>> StainsByShade = Services.DataProvider.SupportedStains.GroupBy(s => (int)s.Shade).ToDictionary(s => s.Key, s => s.ToList());
-    private static readonly Stain EmptyStain = (Stain)ExcelCache<Stain>.GetSheet().GetRow(0)!;
+    private static Dictionary<int, List<Stain>>? stainsByShade;
+    private static Stain? emptyStain;
+    private static Dictionary<int, List<Stain>> StainsByShade => stainsByShade ??= Services.DataProvider.SupportedStains.GroupBy(s => (int)s.Shade).ToDictionary(s => s.Key, s => s.ToList());
+    private static Stain EmptyStain => emptyStain ??= (Stain)ExcelCache<Stain>.GetSheet().GetRow(0)!;
+
+    // Drops cached sheet data on plugin dispose
+    public static void ClearStatics()
+    {
+        stainsByShade = null;
+        emptyStain = null;
+    }
 
     private EquipSlot EquipSlot { get; init; }
     private EventService EventService { get; init; }

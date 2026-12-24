@@ -66,16 +66,52 @@ public class Services
 
     public static void Dispose()
     {
+        // Framework ticks (before windows so no tick reaches a disposed window)
+        if (WindowsInitializer?.MainWindow != null)
+            Framework.Update -= WindowsInitializer.MainWindow.OnFrameworkTick;
+
         // Cmds
-        CommandsInitializer.Dispose(CommandManager);
+        CommandsInitializer?.Dispose(CommandManager);
 
-        // Windows
-        WindowsInitializer.Dispose();
-
-        // Framework ticks
-        Framework.Update -= WindowsInitializer.MainWindow.OnFrameworkTick;
+        // Windows (also unsubscribes UiBuilder events and disposes tabs)
+        WindowsInitializer?.Dispose();
 
         // Dresser
-        DresserObserver.Dispose();
+        DresserObserver?.Dispose();
+
+        // HTTP clients
+        UniversalisClient?.Dispose();
+        LodestoneClient?.Dispose();
+    }
+
+    // Drops every static reference so this assembly copy can be collected after reload. Call last.
+    public static void Release()
+    {
+        PluginInterface = null!;
+        ClientState = null!;
+        ObjectTable = null!;
+        UnlockState = null!;
+        PlayerState = null!;
+        CommandManager = null!;
+        DataManager = null!;
+        Framework = null!;
+        TargetManager = null!;
+        PluginLog = null!;
+        TextureProvider = null!;
+        DutyState = null!;
+        AddonLifecycle = null!;
+        SigScanner = null!;
+
+        Plugin = null!;
+        Configuration = null!;
+        CommandsInitializer = null!;
+        WindowsInitializer = null!;
+        DataGenerator = null!;
+        UniversalisClient = null!;
+        DataProvider = null!;
+        LodestoneClient = null!;
+        DresserObserver = null!;
+        ItemFinder = null!;
+        PreviewExecutor = null!;
     }
 }

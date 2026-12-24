@@ -8,7 +8,11 @@ public class TripleTriadNpcStateProvider
     private const string IsNpcBeatenSignature = "40 53 48 83 ec 20 8d 82 fe ff dc ff";
     private const string TriadUiStateSignature = "48 8d 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 84 c0 74 0f 8b cb";
 
-    public static TripleTriadNpcStateProvider Instance { get; } = new();
+    private static TripleTriadNpcStateProvider? instance;
+    public static TripleTriadNpcStateProvider Instance => instance ??= new();
+
+    // Drops the singleton (and its native-call delegate) on plugin dispose
+    public static void Release() => instance = null;
 
     private delegate byte IsNpcBeatenDelegate(IntPtr uiState, int triadNpcId);
 

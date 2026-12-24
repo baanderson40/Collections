@@ -2,6 +2,27 @@ namespace Collections;
 
 public class DataOverrides
 {
+    // Releases the lookup tables (several are keyed by this assembly's Type objects) on plugin dispose
+    public static void Clear()
+    {
+        collectibleIdToUnlockAchievementId.Clear();
+        collectibleIdToUnlockQuestId.Clear();
+        collectibleIdToUnlockMisc.Clear();
+        collectibleIdToFeastReward.Clear();
+        collectibleIdToUnlockInstanceId.Clear();
+        collectibleIdToPatchAdded.Clear();
+        IgnoreBardingId.Clear();
+        IgnoreEmoteId.Clear();
+        IgnoreMinionId.Clear();
+        IgnoreFashionAccessoryId.Clear();
+        IgnoreMogStationId.Clear();
+        IgnoreSpecialShopId.Clear();
+        IgnoreGilShopId.Clear();
+        SpecialShopToNpcBase.Clear();
+        GilShopToNpcBase.Clear();
+        NpcBaseIdToLocation.Clear();
+    }
+
     public static readonly Dictionary<Type, Dictionary<uint, uint>> collectibleIdToUnlockAchievementId = new()
     {
         {typeof(Emote), new Dictionary<uint, uint>() {

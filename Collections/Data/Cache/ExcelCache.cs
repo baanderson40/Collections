@@ -11,6 +11,11 @@ public class ExcelCache<T> : IEnumerable<T> where T : struct, IExcelRow<T>
     private readonly ConcurrentDictionary<uint, T> rowCache = new();
     // private readonly ConcurrentDictionary<Tuple<uint, uint>, T> subRowCache = new();
 
+    static ExcelCache()
+    {
+        StaticCleanup.Register(() => InternalInstance.Clear());
+    }
+
     private ExcelCache(Dalamud.Game.ClientLanguage language)
     {
         excelSheet = Services.DataManager.GetExcelSheet<T>(language);

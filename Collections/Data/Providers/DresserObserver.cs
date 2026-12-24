@@ -18,15 +18,19 @@ public unsafe class DresserObserver
 
         Dev.Log($"DresserObserver: AddonEventHandler called with ");
         InitializeContentsFromConfiguration();
-        Services.AddonLifecycle.RegisterListener(AddonEvent.PostRefresh, "MiragePrismPrismBox", (_, args) =>
+        addonListener = (_, args) =>
         {
             LoadDresserContentsIfLoaded();
-        });
+        };
+        Services.AddonLifecycle.RegisterListener(AddonEvent.PostRefresh, "MiragePrismPrismBox", addonListener);
     }
+
+    private readonly IAddonLifecycle.AddonEventDelegate? addonListener;
 
     public void Dispose()
     {
-        Services.AddonLifecycle.UnregisterListener(AddonEvent.PostRefresh, "MiragePrismPrismBox");
+        // Unregister the exact delegate that was registered
+        Services.AddonLifecycle.UnregisterListener(AddonEvent.PostRefresh, "MiragePrismPrismBox", addonListener);
     }
 
     private unsafe void LoadDresserContentsIfLoaded()

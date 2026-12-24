@@ -40,6 +40,7 @@ public class Dev
 
     // Stopwatch
     private static Dictionary<string, Stopwatch> StopwatchStorage = new();
+    public static void ClearStatics() => StopwatchStorage.Clear();
     public static void Start([CallerMemberName] string caller = "", [CallerFilePath] string file = "")
     {
         var sp = GetStopwatch(caller, file);
